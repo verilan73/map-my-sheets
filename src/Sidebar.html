@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      body { font: 14px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; padding:12px; }
+      label { display:block; margin:10px 0 4px; }
+      input, select, button { width:100%; padding:8px; box-sizing:border-box; }
+      .row { margin-top:12px; }
+      .muted { color:#666; font-size:12px; margin-top:6px; }
+    </style>
+  </head>
+  <body>
+    <h3 style="margin:0 0 8px">Index Tools – Settings</h3>
+    <div class="muted">Choose where the header starts and a banding theme.</div>
+
+    <label for="startCell">Header start cell</label>
+    <input id="startCell" placeholder="A1" />
+
+    <label for="bandingTheme">Banding theme</label>
+    <select id="bandingTheme">
+      <option>BLUE</option><option>GREEN</option><option>GREY</option>
+      <option>ORANGE</option><option>TEAL</option><option>YELLOW</option>
+    </select>
+
+    <div class="row"><button id="save">Save</button></div>
+    <div class="row"><button id="saveRun">Save & Build Index</button></div>
+
+    <script>
+      google.script.run.withSuccessHandler(({startCell, bandingTheme}) => {
+        document.getElementById('startCell').value = startCell;
+        document.getElementById('bandingTheme').value = bandingTheme;
+      }).getSettings();
+
+      document.getElementById('save').onclick = () => {
+        const startCell = (document.getElementById('startCell').value || 'A1').trim().toUpperCase();
+        const bandingTheme = (document.getElementById('bandingTheme').value || 'BLUE').trim().toUpperCase();
+        google.script.run
+          .withSuccessHandler(() => google.script.host.close())
+          .withFailureHandler(err => alert('Failed to save settings:\n' + (err?.message || err)))
+          .saveSettings(startCell, bandingTheme);
+      };
+
+      document.getElementById('saveRun').onclick = () => {
+        const btn = document.getElementById('saveRun');
+        btn.disabled = true; btn.textContent = 'Saving…';
+
+        const startCell = (document.getElementById('startCell').value || 'A1').trim().toUpperCase();
+        const bandingTheme = (document.getElementById('bandingTheme').value || 'BLUE').trim().toUpperCase();
+
+        google.script.run
+          .withSuccessHandler(() => {
+            btn.textContent = 'Building index…';
+            google.script.run
+              .withSuccessHandler(() => { btn.textContent = 'Done'; google.script.host.close(); })
+              .withFailureHandler(err => { alert('Failed to build index:\n' + (err?.message || err)); btn.disabled = false; btn.textContent = 'Save & Build Index'; })
+              .runIndexNow();
+          })
+          .withFailureHandler(err => { alert('Failed to save settings:\n' + (err?.message || err)); btn.disabled = false; btn.textContent = 'Save & Build Index'; })
+          .saveSettings(startCell, bandingTheme);
+      };
+    </script>
+  </body>
+</html>
